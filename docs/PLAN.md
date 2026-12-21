@@ -71,11 +71,11 @@
 
 ## Bölüm 7: Ön yüz ve arka uç entegrasyonu
 
-- [ ] Demo başlangıç durumunu API'den yüklenen pano ile değiştir; yükleniyor/hata durumlarını göster.
-- [ ] Sütun ve kart düzenleme, oluşturma, silme ve sürükle-bırak değişikliklerini API'ye kaydet.
-- [ ] API istemcisini tek yerde tut; başarısız kayıtları kullanıcıya anlaşılır biçimde bildir ve arayüz durumunu tutarlı tut.
-- [ ] Frontend birim testlerine API istemcisi ve durum akışlarını; entegrasyon testlerine temel CRUD/taşıma akışlarını ekle.
-- [ ] Konteyneri kullanarak tarayıcıdan değişiklik yap, sayfayı yenile ve kalıcılığı doğrula.
+- [x] Demo başlangıç durumunu API'den yüklenen pano ile değiştir; yükleniyor/hata durumlarını göster.
+- [x] Sütun ve kart düzenleme, oluşturma, silme ve sürükle-bırak değişikliklerini API'ye kaydet.
+- [x] API istemcisini tek yerde tut; başarısız kayıtları kullanıcıya anlaşılır biçimde bildir ve arayüz durumunu tutarlı tut.
+- [x] Frontend birim testlerine API istemcisi ve durum akışlarını; entegrasyon testlerine temel CRUD/taşıma akışlarını ekle.
+- [x] Konteyner API'si ve kalıcı SQLite verisiyle pano değişikliklerini yapıp konteyner yeniden başlatıldıktan sonra doğrula.
 
 **Doğrulama:** Frontend birim/e2e testleri, backend testleri ve API ile gerçek SQLite kullanan konteyner e2e senaryosu.
 

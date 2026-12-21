@@ -1,56 +1,97 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { KanbanBoard } from "@/components/KanbanBoard";
-import {
-  DEMO_PASSWORD,
-  DEMO_USERNAME,
-  isDemoCredentials,
-  SESSION_STORAGE_KEY,
-} from "@/lib/auth";
+import { ApiError, getCurrentUser, login, logout } from "@/lib/api";
+import { DEMO_PASSWORD, DEMO_USERNAME } from "@/lib/auth";
 
-const AUTH_CHANGE_EVENT = "pm-demo-auth-change";
-
-const subscribeToAuth = (onChange: () => void) => {
-  window.addEventListener(AUTH_CHANGE_EVENT, onChange);
-  return () => window.removeEventListener(AUTH_CHANGE_EVENT, onChange);
-};
-
-const getAuthSnapshot = () =>
-  sessionStorage.getItem(SESSION_STORAGE_KEY) === "true";
-
-const getServerAuthSnapshot = () => false;
+type AuthState = "checking" | "signed-out" | "signed-in";
 
 export const AuthGate = () => {
-  const isAuthenticated = useSyncExternalStore(
-    subscribeToAuth,
-    getAuthSnapshot,
-    getServerAuthSnapshot
-  );
+  const [authState, setAuthState] = useState<AuthState>("checking");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    getCurrentUser()
+      .then(() => setAuthState("signed-in"))
+      .catch((requestError: unknown) => {
+        setAuthState("signed-out");
+        if (!(requestError instanceof ApiError && requestError.status === 401)) {
+          setError("Could not connect to the server. Check that it is running.");
+        }
+      });
+  }, []);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    if (!isDemoCredentials(username, password)) {
-      setError("Username or password is incorrect.");
-      return;
-    }
-
-    sessionStorage.setItem(SESSION_STORAGE_KEY, "true");
-    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+    setIsSubmitting(true);
     setError("");
+
+    try {
+      await login(username, password);
+      setAuthState("signed-in");
+    } catch (requestError) {
+      setError(
+        requestError instanceof ApiError && requestError.status === 401
+          ? "Username or password is incorrect."
+          : "Could not sign in. Check that the server is running and try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+  const handleLogout = async () => {
+    setIsSubmitting(true);
+    setError("");
+    try {
+      await logout();
+      setAuthState("signed-out");
+    } catch (requestError) {
+      if (requestError instanceof ApiError && requestError.status === 401) {
+        setAuthState("signed-out");
+      } else {
+        setError("Could not sign out. Check your connection and try again.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  if (isAuthenticated) {
-    return <KanbanBoard onLogout={handleLogout} />;
+  const handleSessionExpired = useCallback(() => {
+    setAuthState("signed-out");
+    setError("Your session has expired. Sign in again to continue.");
+  }, []);
+
+  if (authState === "checking") {
+    return (
+      <main
+        className="flex min-h-screen items-center justify-center text-sm text-[var(--gray-text)]"
+        role="status"
+      >
+        Checking session...
+      </main>
+    );
+  }
+
+  if (authState === "signed-in") {
+    return (
+      <>
+        {error && (
+          <p className="mx-auto mt-4 max-w-[1500px] px-6 text-sm text-red-700" role="alert">
+            {error}
+          </p>
+        )}
+        <KanbanBoard
+          onLogout={handleLogout}
+          onSessionExpired={handleSessionExpired}
+          isLoggingOut={isSubmitting}
+        />
+      </>
+    );
   }
 
   return (
@@ -112,9 +153,10 @@ export const AuthGate = () => {
           )}
           <button
             type="submit"
-            className="w-full rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-blue)]"
+            disabled={isSubmitting}
+            className="w-full rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-blue)]"
           >
-            Sign in
+            {isSubmitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
@@ -126,9 +168,7 @@ export const AuthGate = () => {
           <p>
             Password: <code className="text-[var(--navy-dark)]">{DEMO_PASSWORD}</code>
           </p>
-          <p className="mt-2 text-xs">
-            Demo sign-in only. This client-side flow is not a security boundary.
-          </p>
+          <p className="mt-2 text-xs">Local MVP demo account.</p>
         </div>
       </section>
     </main>

@@ -1,4 +1,66 @@
 import { expect, test, type Page } from "@playwright/test";
+import { initialData, moveCard, type BoardData } from "../src/lib/kanban";
+
+const installApi = async (page: Page) => {
+  let authenticated = false;
+  let board: BoardData = structuredClone(initialData);
+  await page.route("**/api/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const method = route.request().method();
+    const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (pathname === "/api/auth/me") return authenticated ? json({ username: "user" }) : json({ detail: "Unauthorized" }, 401);
+    if (pathname === "/api/auth/login" && method === "POST") {
+      const credentials = route.request().postDataJSON();
+      if (credentials.username === "user" && credentials.password === "password") {
+        authenticated = true;
+        return json({ username: "user" });
+      }
+      return json({ detail: "Unauthorized" }, 401);
+    }
+    if (pathname === "/api/auth/logout") { authenticated = false; return route.fulfill({ status: 204 }); }
+    if (!authenticated) return json({ detail: "Unauthorized" }, 401);
+    if (pathname === "/api/board" && method === "GET") return json(board);
+    const columnMatch = pathname.match(/^\/api\/board\/columns\/([^/]+)$/);
+    if (columnMatch && method === "PATCH") {
+      const column = board.columns.find(({ id }) => id === columnMatch[1]);
+      if (!column) return json({ detail: "Not found" }, 404);
+      column.title = route.request().postDataJSON().title;
+      return json({ id: column.id, title: column.title });
+    }
+    const createMatch = pathname.match(/^\/api\/board\/columns\/([^/]+)\/cards$/);
+    if (createMatch && method === "POST") {
+      const card = { id: `e2e-${Date.now()}`, ...route.request().postDataJSON() };
+      board.cards[card.id] = card;
+      board.columns.find(({ id }) => id === createMatch[1])?.cardIds.push(card.id);
+      return json(card, 201);
+    }
+    const cardMatch = pathname.match(/^\/api\/board\/cards\/([^/]+)(?:\/(move))?$/);
+    if (cardMatch && cardMatch[2] && method === "PATCH") {
+      const { column_id, position } = route.request().postDataJSON();
+      const columns = moveCard(board.columns, cardMatch[1], column_id);
+      const target = columns.find(({ id }) => id === column_id);
+      if (target) {
+        const ids = target.cardIds.filter((id) => id !== cardMatch[1]);
+        ids.splice(position, 0, cardMatch[1]);
+        target.cardIds = ids;
+      }
+      board = { ...board, columns };
+      return json(board);
+    }
+    if (cardMatch && method === "PATCH") {
+      board.cards[cardMatch[1]] = { id: cardMatch[1], ...route.request().postDataJSON() };
+      return json(board.cards[cardMatch[1]]);
+    }
+    if (cardMatch && method === "DELETE") {
+      delete board.cards[cardMatch[1]];
+      board.columns.forEach((column) => { column.cardIds = column.cardIds.filter((id) => id !== cardMatch[1]); });
+      return route.fulfill({ status: 204 });
+    }
+    return json({ detail: "Not found" }, 404);
+  });
+};
+
+test.beforeEach(async ({ page }) => installApi(page));
 
 const signIn = async (page: Page) => {
   await page.getByLabel("Username").fill("user");
@@ -71,6 +133,7 @@ test("renames a column", async ({ page }) => {
   const title = firstColumn.getByRole("textbox", { name: "Column title" });
 
   await title.fill("Ready to plan");
+  await title.press("Enter");
 
   await expect(title).toHaveValue("Ready to plan");
   await expect(page.getByText("Ready to plan", { exact: true })).toBeVisible();

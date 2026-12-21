@@ -1,37 +1,25 @@
 # Frontend guide
 
-This directory contains the Next.js Kanban demo. It is currently a client-side prototype: board data lives in React state and resets to the sample data on reload. The demo login gates the board using the hard-coded `user` / `password` credentials and `sessionStorage`; it is not server-side authentication. Backend API integration, database persistence, and AI chat have not been added yet. Keep this guide current as those features are added.
+This Next.js app is exported as static files and served by FastAPI. The backend is the source of truth for the board and owns the HttpOnly login session.
 
 ## Structure
 
-- `src/app/page.tsx` is the home page and renders `AuthGate`, which reveals `KanbanBoard` after demo sign-in.
-- `src/app/layout.tsx` and `src/app/globals.css` provide the document shell, fonts, and global/theme styles.
-- `src/components/AuthGate.tsx` handles the demo sign-in, session storage, and logout. `src/lib/auth.ts` contains its fixed credentials and session key.
-- `src/lib/kanban.ts` defines `Card`, `Column`, and `BoardData`, sample board data, card IDs, and the pure `moveCard` drag-and-drop helper.
-- `src/components/KanbanBoard.tsx` owns in-memory board state and drag, rename, add, and delete handlers.
-- `src/components/KanbanColumn.tsx` renders an editable, droppable column and its card list and new-card form.
-- `src/components/KanbanCard.tsx` renders a sortable card and its remove action; `KanbanCardPreview.tsx` renders the drag overlay.
-- `src/components/NewCardForm.tsx` provides the form for adding a card.
-- `src/lib/*.test.ts` and `src/components/*.test.tsx` are Vitest unit/component tests. `tests/kanban.spec.ts` contains Playwright browser tests.
-- `vitest.config.ts` configures jsdom, Testing Library setup, and the `@/` source alias. `playwright.config.ts` runs browser tests against the local Next.js development server.
+- `src/app/page.tsx` renders `AuthGate`.
+- `src/components/AuthGate.tsx` checks the API session, handles sign-in/out, and displays session errors.
+- `src/lib/api.ts` contains the same-origin API client; `src/lib/auth.ts` only holds demo credentials for the sign-in screen.
+- `src/lib/kanban.ts` defines board types, demo fixture data for tests, and the pure drag-and-drop helper.
+- `src/components/KanbanBoard.tsx` loads board data and saves rename, card CRUD, and move requests through the API client.
+- `src/components/KanbanColumn.tsx`, `KanbanCard.tsx`, and `NewCardForm.tsx` render and edit board items.
+- Vitest tests live beside source files. `tests/kanban.spec.ts` contains Playwright flows with an isolated API mock.
 
 ## Commands
 
 Run from this directory:
 
-- `npm run dev` starts the development server.
+- `npm run dev` starts the frontend development server.
 - `npm run lint` runs ESLint.
-- `npm run test:unit` runs Vitest once.
-- `npm run test:e2e` runs Playwright (Chromium).
-- `npm run build` creates the Next.js production build.
+- `npm run test:unit` runs Vitest.
+- `npm run test:e2e` runs Playwright.
+- `npm run build` creates the static production build.
 
-## Conventions and planned integration
-
-- Use the existing TypeScript types and `@/` alias for imports from `src`.
-- Keep board transformations in small pure helpers where practical; keep UI state and event handling in components.
-- Preserve the five-column board and the existing visual theme unless the product plan calls for a change.
-- The target deployment serves a static Next.js export from FastAPI. Check compatibility with static export when introducing routes, server components, or server-only Next.js features.
-- The current demo login is client-side only and does not protect API routes. Once backend integration is implemented, server-side authentication must protect data access.
-- Once backend integration is implemented, the backend is the source of truth for board data. Do not add a second persistence mechanism in the browser.
-- Keep OpenRouter credentials on the backend; never expose secrets in frontend code, browser storage, or generated assets.
-- Add or update focused tests for behavior changes. Use Vitest for pure logic/component behavior and Playwright for user flows across the rendered app.
+Keep the five-column layout and visual theme. Use the API client for server requests and do not persist board or session data in browser storage. Keep OpenRouter credentials on the backend. Check compatibility with static export when changing Next.js features.
