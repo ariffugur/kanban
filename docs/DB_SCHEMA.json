@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "engine": "SQLite",
+  "pragmas": [
+    "PRAGMA foreign_keys = ON;"
+  ],
+  "tables": [
+    {
+      "name": "users",
+      "purpose": "Board owner identity; supports more than one user.",
+      "create_sql": "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE CHECK (length(trim(username)) > 0), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);"
+    },
+    {
+      "name": "boards",
+      "purpose": "One board per user, enforced by the unique user_id constraint.",
+      "create_sql": "CREATE TABLE IF NOT EXISTS boards (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL CHECK (length(trim(name)) > 0), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);"
+    },
+    {
+      "name": "board_columns",
+      "purpose": "The fixed, renameable ordered columns belonging to a board.",
+      "create_sql": "CREATE TABLE IF NOT EXISTS board_columns (id TEXT PRIMARY KEY, board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE, title TEXT NOT NULL CHECK (length(trim(title)) > 0), position INTEGER NOT NULL CHECK (position >= 0), UNIQUE (board_id, position));"
+    },
+    {
+      "name": "cards",
+      "purpose": "Cards belong to one column and keep their order within that column.",
+      "create_sql": "CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, column_id TEXT NOT NULL REFERENCES board_columns(id) ON DELETE CASCADE, title TEXT NOT NULL CHECK (length(trim(title)) > 0), details TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL CHECK (position >= 0), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (column_id, position));"
+    }
+  ],
+  "seed_data": {
+    "users": [
+      { "id": 1, "username": "user" }
+    ],
+    "boards": [
+      { "id": 1, "user_id": 1, "name": "Kanban Studio" }
+    ],
+    "board_columns": [
+      { "id": "col-backlog", "board_id": 1, "title": "Backlog", "position": 0 },
+      { "id": "col-discovery", "board_id": 1, "title": "Discovery", "position": 1 },
+      { "id": "col-progress", "board_id": 1, "title": "In Progress", "position": 2 },
+      { "id": "col-review", "board_id": 1, "title": "Review", "position": 3 },
+      { "id": "col-done", "board_id": 1, "title": "Done", "position": 4 }
+    ],
+    "cards": [
+      { "id": "card-1", "column_id": "col-backlog", "title": "Align roadmap themes", "details": "Draft quarterly themes with impact statements and metrics.", "position": 0 },
+      { "id": "card-2", "column_id": "col-backlog", "title": "Gather customer signals", "details": "Review support tags, sales notes, and churn feedback.", "position": 1 },
+      { "id": "card-3", "column_id": "col-discovery", "title": "Prototype analytics view", "details": "Sketch initial dashboard layout and key drill-downs.", "position": 0 },
+      { "id": "card-4", "column_id": "col-progress", "title": "Refine status language", "details": "Standardize column labels and tone across the board.", "position": 0 },
+      { "id": "card-5", "column_id": "col-progress", "title": "Design card layout", "details": "Add hierarchy and spacing for scanning dense lists.", "position": 1 },
+      { "id": "card-6", "column_id": "col-review", "title": "QA micro-interactions", "details": "Verify hover, focus, and loading states.", "position": 0 },
+      { "id": "card-7", "column_id": "col-done", "title": "Ship marketing page", "details": "Final copy approved and asset pack delivered.", "position": 0 },
+      { "id": "card-8", "column_id": "col-done", "title": "Close onboarding sprint", "details": "Document release notes and share internally.", "position": 1 }
+    ]
+  },
+  "invariants": [
+    "A user owns at most one board.",
+    "The MVP creates five fixed columns at positions 0 through 4; users may rename them but cannot add or remove columns.",
+    "Column and card positions are zero-based and unique within their parent.",
+    "Cards reference a column, so their board is determined through board_columns.",
+    "Deleting a user, board, or column cascades to its child records.",
+    "The MVP demo password is not stored in this database; current sign-in is client-side only."
+  ]
+}
