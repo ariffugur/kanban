@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -14,6 +14,7 @@ import {
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
+import { AiChatSidebar } from "@/components/AiChatSidebar";
 import {
   ApiError,
   createCard,
@@ -42,6 +43,13 @@ export const KanbanBoard = ({
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const assistantTrigger = useRef<HTMLButtonElement>(null);
+
+  const closeAssistant = useCallback(() => {
+    setIsAssistantOpen(false);
+    assistantTrigger.current?.focus();
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -235,9 +243,11 @@ export const KanbanBoard = ({
   }
 
   return (
-    <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
+    <div className="relative">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
+        <div className="absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
+      </div>
 
       <main className="relative mx-auto flex min-h-screen max-w-[1500px] flex-col gap-10 px-6 pb-16 pt-12">
         {error && (
@@ -278,6 +288,16 @@ export const KanbanBoard = ({
                   {isLoggingOut ? "Signing out..." : "Log out"}
                 </button>
               )}
+              <button
+                ref={assistantTrigger}
+                type="button"
+                aria-controls="ai-chat-sidebar"
+                aria-expanded={isAssistantOpen}
+                onClick={() => setIsAssistantOpen(true)}
+                className="rounded-full bg-[var(--secondary-purple)] px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary-blue)]"
+              >
+                AI assistant
+              </button>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4">
@@ -327,6 +347,12 @@ export const KanbanBoard = ({
           </DragOverlay>
         </DndContext>
       </main>
+      <AiChatSidebar
+        isOpen={isAssistantOpen}
+        onClose={closeAssistant}
+        onBoardUpdate={setBoard}
+        onSessionExpired={() => onSessionExpired?.()}
+      />
     </div>
   );
 };

@@ -106,10 +106,10 @@
 
 ## Bölüm 10: Yapay zekâ sohbet arayüzü
 
-- [ ] Renk şemasına ve mevcut görsel dile uygun, erişilebilir sohbet kenar çubuğu ekle.
-- [ ] Mesaj gönderme, konuşma geçmişini gösterme, bekleme/hata durumu ve yanıtı görüntüleme akışlarını ekle.
-- [ ] Backend'in uyguladığı pano güncellemesi yanıtlandığında pano verisini yeniden yükle veya güncel yanıt durumuyla eşitle.
-- [ ] Kenar çubuğu etkileşimleri, API istekleri, hata/bekleme durumları ve AI güncellemesinin panoda görünmesi için birim ve e2e testleri yaz.
+- [x] Renk şemasına ve mevcut görsel dile uygun, erişilebilir sohbet kenar çubuğu ekle.
+- [x] Mesaj gönderme, konuşma geçmişini gösterme, bekleme/hata durumu ve yanıtı görüntüleme akışlarını ekle.
+- [x] Backend'in uyguladığı pano güncellemesi yanıtlandığında pano verisini yeniden yükle veya güncel yanıt durumuyla eşitle.
+- [x] Kenar çubuğu etkileşimleri, API istekleri, hata/bekleme durumları ve AI güncellemesinin panoda görünmesi için birim ve e2e testleri yaz.
 
 **Doğrulama:** Frontend testleri, backend testleri ve uçtan uca sohbet; güncelleme içeren yanıt sonrası kart/sütun durumunun yenilendiğini doğrula.
 

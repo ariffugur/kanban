@@ -4,6 +4,7 @@ import { initialData, moveCard, type BoardData } from "../src/lib/kanban";
 const installApi = async (page: Page) => {
   let authenticated = false;
   let board: BoardData = structuredClone(initialData);
+  let lastChatRequest: unknown;
   await page.route("**/api/**", async (route) => {
     const { pathname } = new URL(route.request().url());
     const method = route.request().method();
@@ -20,6 +21,23 @@ const installApi = async (page: Page) => {
     if (pathname === "/api/auth/logout") { authenticated = false; return route.fulfill({ status: 204 }); }
     if (!authenticated) return json({ detail: "Unauthorized" }, 401);
     if (pathname === "/api/board" && method === "GET") return json(board);
+    if (pathname === "/api/chat" && method === "POST") {
+      lastChatRequest = route.request().postDataJSON();
+      const message = (lastChatRequest as { message: string }).message;
+      if (message === "Move Align roadmap themes to Review") {
+        board = {
+          ...board,
+          columns: moveCard(board.columns, "card-1", "col-review"),
+        };
+      }
+      return json({
+        message: message.startsWith("Move ") ? "Moved the task to Review." : "I can help with the board.",
+        board_update: message.startsWith("Move ")
+          ? { actions: [{ type: "move_card", card_id: "card-1", column_id: "col-review" }] }
+          : null,
+        board,
+      });
+    }
     const columnMatch = pathname.match(/^\/api\/board\/columns\/([^/]+)$/);
     if (columnMatch && method === "PATCH") {
       const column = board.columns.find(({ id }) => id === columnMatch[1]);
@@ -65,6 +83,9 @@ const installApi = async (page: Page) => {
       if (!column) throw new Error(`Unknown column: ${columnId}`);
       column.cardIds.forEach((cardId) => delete board.cards[cardId]);
       column.cardIds = [];
+    },
+    getLastChatRequest() {
+      return lastChatRequest;
     },
   };
 };
@@ -202,4 +223,32 @@ test("moves a card into an empty column", async ({ page }) => {
   await page.mouse.up();
 
   await expect(page.getByTestId("column-col-review").getByTestId("card-card-1")).toBeVisible();
+});
+
+test("assistant chat keeps history and reflects board updates", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  await page.getByRole("button", { name: "AI assistant" }).click();
+  await expect(page.getByRole("dialog", { name: "Ask Kanban AI" })).toBeVisible();
+
+  const message = page.getByLabel("Message");
+  await message.fill("Give me a quick board overview");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("I can help with the board.")).toBeVisible();
+
+  await message.fill("Move Align roadmap themes to Review");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Moved the task to Review.")).toBeVisible();
+  await expect(page.getByTestId("column-col-review").getByTestId("card-card-1")).toBeVisible();
+  await expect(page.getByTestId("column-col-backlog").getByTestId("card-card-1")).toHaveCount(0);
+  expect(mockApi.getLastChatRequest()).toEqual({
+    message: "Move Align roadmap themes to Review",
+    history: [
+      { role: "user", content: "Give me a quick board overview" },
+      { role: "assistant", content: "I can help with the board." },
+    ],
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Ask Kanban AI" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "AI assistant" })).toBeFocused();
 });

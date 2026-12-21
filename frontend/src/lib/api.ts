@@ -1,5 +1,16 @@
 import type { BoardData, Card } from "@/lib/kanban";
 
+export type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type ChatResponse = {
+  message: string;
+  board_update: { actions: Array<Record<string, unknown>> } | null;
+  board: BoardData;
+};
+
 type ApiErrorBody = { detail?: unknown };
 
 export class ApiError extends Error {
@@ -87,4 +98,10 @@ export const moveBoardCard = (
   request<BoardData>(`/api/board/cards/${cardId}/move`, {
     method: "PATCH",
     body: JSON.stringify({ column_id: columnId, position }),
+  });
+
+export const sendChat = (message: string, history: ChatMessage[]) =>
+  request<ChatResponse>("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ message, history }),
   });
