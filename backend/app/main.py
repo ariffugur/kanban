@@ -9,7 +9,22 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.assistant import (
+    AssistantOutputError,
+    BoardData,
+    BoardUpdate,
+    BoardUpdateError,
+    ChatRequest,
+    apply_board_update,
+    build_model_messages,
+    parse_assistant_reply,
+)
 from app.db import DEFAULT_DATABASE_PATH, SCHEMA_PATH, connect, initialize_database
+from app.openrouter import (
+    OpenRouterConfigurationError,
+    OpenRouterError,
+    chat_completion,
+)
 
 SESSION_COOKIE = "pm_session"
 DEMO_USERNAME = "user"
@@ -80,6 +95,12 @@ class CardMove(BaseModel):
 
     column_id: str = Field(min_length=1)
     position: int = Field(ge=0)
+
+
+class ChatResponse(BaseModel):
+    message: str
+    board_update: BoardUpdate | None
+    board: BoardData
 
 
 def create_app(
@@ -156,6 +177,59 @@ def create_app(
         with connect(database_path) as connection:
             board_id = get_board_id(connection, int(user["id"]))
             return board_data(connection, board_id)
+
+    @app.post("/api/chat", response_model=ChatResponse)
+    async def chat(payload: ChatRequest, user: AuthenticatedUser) -> ChatResponse:
+        with connect(database_path) as connection:
+            board_id = get_board_id(connection, int(user["id"]))
+            current_board = board_data(connection, board_id)
+
+        messages = build_model_messages(
+            current_board, payload.message, payload.history
+        )
+        try:
+            raw_reply = await chat_completion(messages)
+        except OpenRouterConfigurationError:
+            raise HTTPException(
+                status_code=503, detail="AI assistant is not configured."
+            ) from None
+        except OpenRouterError:
+            raise HTTPException(
+                status_code=502, detail="AI assistant service is unavailable."
+            ) from None
+
+        try:
+            reply = parse_assistant_reply(raw_reply)
+        except AssistantOutputError:
+            raise HTTPException(
+                status_code=502, detail="AI assistant returned an invalid response."
+            ) from None
+
+        try:
+            with connect(database_path) as connection, connection:
+                board_id = get_board_id(connection, int(user["id"]))
+                latest_board = board_data(connection, board_id)
+                if reply.board_update is not None:
+                    apply_board_update(
+                        connection, board_id, latest_board, reply.board_update
+                    )
+                result_board = board_data(connection, board_id)
+        except BoardUpdateError:
+            raise HTTPException(
+                status_code=502,
+                detail="AI assistant returned an invalid board update.",
+            ) from None
+        except sqlite3.IntegrityError:
+            raise HTTPException(
+                status_code=502,
+                detail="AI assistant returned an invalid board update.",
+            ) from None
+
+        return ChatResponse(
+            message=reply.message,
+            board_update=reply.board_update,
+            board=result_board,
+        )
 
     @app.patch("/api/board/columns/{column_id}")
     def rename_column(

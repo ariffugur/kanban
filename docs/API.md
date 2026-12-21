@@ -9,6 +9,7 @@ Frontend ve FastAPI aynı kökenden sunulur. Bu yüzden tarayıcı `pm_session` 
 | `GET` | `/api/auth/me` | Oturum gerekli | Giriş yapan kullanıcının adını döndürür |
 | `POST` | `/api/auth/logout` | Açık | Oturum belirtecini iptal eder, çerezi siler; `204` döndürür |
 | `GET` | `/api/board` | Oturum gerekli | Kullanıcının panosunu sütun sırası ve kart kimlikleriyle döndürür |
+| `POST` | `/api/chat` | Oturum gerekli | Güncel panoyu ve konuşma geçmişini modele gönderir; yanıtı ve son panoyu döndürür |
 | `PATCH` | `/api/board/columns/{column_id}` | Oturum gerekli | `{ "title": "..." }` ile sütunu yeniden adlandırır |
 | `POST` | `/api/board/columns/{column_id}/cards` | Oturum gerekli | `{ "title": "...", "details": "..." }` ile sütunun sonuna kart ekler |
 | `PATCH` | `/api/board/cards/{card_id}` | Oturum gerekli | Kartın `title` ve/veya `details` alanını günceller |
@@ -22,3 +23,15 @@ Geçersiz gövdeler `422`, giriş yapılmamış korumalı çağrılar `401`, pan
 Backend, MVP için `user` / `password` kimlik bilgilerini kodda doğrular; parola SQLite'a yazılmaz. Oturum belirteci HttpOnly ve `SameSite=Lax` çerezinde taşınır. Belirteçler tek Uvicorn sürecinin belleğinde tutulduğu için süreç yeniden başladığında tekrar giriş gerekir. Bu yerel tek süreçli MVP davranışıdır.
 
 SQLite dosyasının varsayılan yolu konteynerde `/app/data/kanban.sqlite3`, yerel geliştirmede `backend/data/kanban.sqlite3` olur. Başlatma betikleri kök `data/` dizinini bu konteyner yoluna bağlar.
+
+## Yapay zekâ sohbet API'si
+
+`POST /api/chat` gövdesi `{ "message": "...", "history": [{ "role": "user", "content": "..." }] }` biçimindedir. `history` isteğe bağlıdır; en fazla 30 önceki `user`/`assistant` mesajı gönderilebilir. Her çağrıda oturum kullanıcısının o anki panosu modele eklenir.
+
+Yanıt `{ "message": "...", "board_update": null, "board": { ... } }` biçimindedir. Değişiklik gerekiyorsa `board_update` içinde en fazla 20 izinli işlem bulunur: `create_card`, `update_card`, `delete_card`, `move_card` veya `rename_column`. Sunucu işlemleri mevcut kullanıcı panosuna göre doğrular ve tek transaction'da uygular; yanıtın `board` alanı güncel panodur. Model yanıtı veya işlemler geçersizse `502` döner ve pano değişmeden kalır. Eksik OpenRouter ayarı `503`, hatalı istek gövdesi `422`, oturumsuz istek `401` döner.
+
+## OpenRouter yapılandırması
+
+Backend OpenRouter anahtarını yalnızca çalışma anında `OPENROUTER_API_KEY` ortam değişkeninden okur. Kök `.env` varsa `scripts/start.sh` ve `scripts/start.ps1` bunu konteynerin ortamına geçirir; dosya imaja kopyalanmaz ve frontend derlemesine dahil edilmez. Model `openai/gpt-oss-120b` olarak sabittir.
+
+Bağlantıyı elle kontrol etmek için anahtarı ortam değişkeni olarak ayarlayıp `backend/` dizininden `python -m app.openrouter` çalıştırın. macOS/Linux'ta örnek: `OPENROUTER_API_KEY=... python -m app.openrouter`; PowerShell'de: `$env:OPENROUTER_API_KEY = '...'; python -m app.openrouter`. Betik yalnızca model yanıtını yazar; anahtarı yazdırmaz. Bu kontrol gerçek bir model çağrısı yaptığı için sağlayıcı hesabında kullanım oluşturabilir.

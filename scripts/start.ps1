@@ -20,7 +20,17 @@ if ($ExistingContainers -contains $ContainerName) {
     if ($LASTEXITCODE -ne 0) { throw "Unable to remove the existing container." }
 }
 
-docker run --detach --name $ContainerName --publish "${Port}:8000" --volume "${DataDir}:/app/data" $ImageName
+$DockerRunArgs = @(
+    "run", "--detach", "--name", $ContainerName,
+    "--publish", "${Port}:8000",
+    "--volume", "${DataDir}:/app/data"
+)
+$EnvFile = Join-Path $RootDir ".env"
+if (Test-Path -LiteralPath $EnvFile) {
+    $DockerRunArgs += @("--env-file", $EnvFile)
+}
+$DockerRunArgs += $ImageName
+& docker @DockerRunArgs
 if ($LASTEXITCODE -ne 0) { throw "Container start failed." }
 
 $Ready = $false

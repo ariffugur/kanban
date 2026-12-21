@@ -8,6 +8,7 @@ import {
   useSensor,
   useSensors,
   closestCorners,
+  pointerWithin,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -294,7 +295,13 @@ export const KanbanBoard = ({
 
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={(args) => {
+            // Prefer the column under the pointer over a nearby card's corners.
+            const pointerCollisions = pointerWithin(args);
+            return pointerCollisions.length > 0
+              ? pointerCollisions
+              : closestCorners(args);
+          }}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >

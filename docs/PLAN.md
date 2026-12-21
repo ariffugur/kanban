@@ -83,22 +83,22 @@
 
 ## Bölüm 8: OpenRouter bağlantısı
 
-- [ ] Anahtarı yalnızca backend çalışma zamanı ortamından oku; istemci paketine veya loglara koyma.
-- [ ] Model `openai/gpt-oss-120b` ile OpenRouter istemci çağrısı için küçük bir servis ve ayar ekle.
-- [ ] Eksik anahtar, ağ/HTTP hatası ve hatalı yanıtları anlaşılır backend hatalarına dönüştür.
-- [ ] Ağ çağrısını taklit eden otomatik testler ekle; ayrıca anahtar mevcut olduğunda elle çalıştırılacak kısa `2+2` bağlantı kontrolünü belgeye yaz.
+- [x] Anahtarı yalnızca backend çalışma zamanı ortamından oku; istemci paketine veya loglara koyma.
+- [x] Model `openai/gpt-oss-120b` ile OpenRouter istemci çağrısı için küçük bir servis ve ayar ekle.
+- [x] Eksik anahtar, ağ/HTTP hatası ve hatalı yanıtları anlaşılır backend hatalarına dönüştür.
+- [x] Ağ çağrısını taklit eden otomatik testler ekle; ayrıca anahtar mevcut olduğunda elle çalıştırılacak kısa `2+2` bağlantı kontrolünü belgeye yaz.
 
-**Doğrulama:** Otomatik testlerde dış ağa çıkmadan istemci isteğini ve hata dönüşümünü kontrol et. Gerçek bağlantıda `2+2` sorusuna yanıtı doğrula; anahtarı çıktılara yazdırma.
+**Doğrulama:** Sahte ağ yanıtlarıyla istemci isteği ve hata dönüşümü test edildi. Canlı `2+2` çağrısı bu ortamda çalıştırılamadı: kök `.env` ve `OPENROUTER_API_KEY` ortam değişkeni mevcut değil. Elle çalıştırma yönergesi [API.md](API.md) içinde.
 
 **Başarı ölçütü:** Yapılandırılmış anahtarla backend seçili modeli çağırıp yanıt alır; otomatik testler anahtar/ağ hatalarını güvenli biçimde kapsar.
 
 ## Bölüm 9: Kanban bağlamlı yapılandırılmış yapay zekâ yanıtı
 
-- [ ] Sohbet API'si her çağrıda oturum kullanıcısının güncel pano JSON'unu, soruyu ve konuşma geçmişini modele iletsin.
-- [ ] Yanıt şemasını kullanıcı metni ve isteğe bağlı pano güncellemesi olarak tanımla; dönen JSON'u sunucu tarafında doğrula.
-- [ ] Pano güncellemesini izin verilen kart/sütun işlemleriyle sınırla, kullanıcı panosuna uygula ve tutarlı sonucu döndür.
-- [ ] Bozuk şema, reddedilen istek, model hatası ve güncellemesiz yanıt durumlarını işle.
-- [ ] İstek içeriği, yanıt ayrıştırma, pano değişikliği, geçmiş ve hata senaryoları için servis/API testleri yaz.
+- [x] Sohbet API'si her çağrıda oturum kullanıcısının güncel pano JSON'unu, soruyu ve konuşma geçmişini modele iletsin.
+- [x] Yanıt şemasını kullanıcı metni ve isteğe bağlı pano güncellemesi olarak tanımla; dönen JSON'u sunucu tarafında doğrula.
+- [x] Pano güncellemesini izin verilen kart/sütun işlemleriyle sınırla, kullanıcı panosuna uygula ve tutarlı sonucu döndür.
+- [x] Bozuk şema, reddedilen istek, model hatası ve güncellemesiz yanıt durumlarını işle.
+- [x] İstek içeriği, yanıt ayrıştırma, pano değişikliği, geçmiş ve hata senaryoları için servis/API testleri yaz.
 
 **Doğrulama:** Sahte model yanıtlarıyla tam test kapsamı; şema geçerliliği ve veritabanına yazılan pano durumu denetimi.
 

@@ -58,9 +58,19 @@ const installApi = async (page: Page) => {
     }
     return json({ detail: "Not found" }, 404);
   });
+
+  return {
+    emptyColumn(columnId: string) {
+      const column = board.columns.find(({ id }) => id === columnId);
+      if (!column) throw new Error(`Unknown column: ${columnId}`);
+      column.cardIds.forEach((cardId) => delete board.cards[cardId]);
+      column.cardIds = [];
+    },
+  };
 };
 
-test.beforeEach(async ({ page }) => installApi(page));
+let mockApi: Awaited<ReturnType<typeof installApi>>;
+test.beforeEach(async ({ page }) => { mockApi = await installApi(page); });
 
 const signIn = async (page: Page) => {
   await page.getByLabel("Username").fill("user");
@@ -162,4 +172,34 @@ test("moves a card between columns", async ({ page }) => {
   );
   await page.mouse.up();
   await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
+});
+
+test("moves a card into an empty column", async ({ page }) => {
+  mockApi.emptyColumn("col-review");
+  await page.goto("/");
+  await signIn(page);
+
+  const card = page.getByTestId("card-card-1");
+  const emptyDropzone = page
+    .getByTestId("column-col-review")
+    .getByTestId("empty-column-dropzone");
+  const cardBox = await card.boundingBox();
+  const dropzoneBox = await emptyDropzone.boundingBox();
+  if (!cardBox || !dropzoneBox) {
+    throw new Error("Unable to resolve empty-column drag coordinates.");
+  }
+
+  await page.mouse.move(
+    cardBox.x + cardBox.width / 2,
+    cardBox.y + cardBox.height / 2
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    dropzoneBox.x + dropzoneBox.width / 2,
+    dropzoneBox.y + dropzoneBox.height / 2,
+    { steps: 16 }
+  );
+  await page.mouse.up();
+
+  await expect(page.getByTestId("column-col-review").getByTestId("card-card-1")).toBeVisible();
 });

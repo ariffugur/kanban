@@ -12,7 +12,11 @@ mkdir -p "$DATA_DIR"
 if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
   docker rm -f "$CONTAINER_NAME" >/dev/null
 fi
-docker run --detach --name "$CONTAINER_NAME" --publish "$PORT:8000" --volume "$DATA_DIR:/app/data" "$IMAGE_NAME"
+if [ -f "$ROOT_DIR/.env" ]; then
+  docker run --detach --name "$CONTAINER_NAME" --publish "$PORT:8000" --volume "$DATA_DIR:/app/data" --env-file "$ROOT_DIR/.env" "$IMAGE_NAME"
+else
+  docker run --detach --name "$CONTAINER_NAME" --publish "$PORT:8000" --volume "$DATA_DIR:/app/data" "$IMAGE_NAME"
+fi
 attempt=0
 until curl --fail --silent "http://127.0.0.1:$PORT/api/health" >/dev/null; do
   attempt=$((attempt + 1))
