@@ -46,6 +46,18 @@ describe("KanbanBoard API flows", () => {
     expect(renameColumn).toHaveBeenCalledWith("col-backlog", "Ready");
   });
 
+  it("ignores a second submit while a card is being added", async () => {
+    vi.mocked(createCard).mockClear();
+    vi.mocked(createCard).mockReturnValueOnce(new Promise(() => {}));
+    const user = userEvent.setup();
+    render(<KanbanBoard />);
+    const column = await screen.findByTestId("column-col-backlog");
+    await user.click(within(column).getByRole("button", { name: /add a card/i }));
+    await user.type(within(column).getByPlaceholderText("Card title"), "Once");
+    await user.dblClick(within(column).getByRole("button", { name: /add card/i }));
+    expect(createCard).toHaveBeenCalledOnce();
+  });
+
   it("creates, edits, then deletes a card through the API", async () => {
     const user = userEvent.setup();
     render(<KanbanBoard />);

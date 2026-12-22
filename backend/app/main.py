@@ -19,7 +19,13 @@ from app.assistant import (
     build_model_messages,
     parse_assistant_reply,
 )
-from app.db import DEFAULT_DATABASE_PATH, SCHEMA_PATH, connect, initialize_database
+from app.db import (
+    DEFAULT_DATABASE_PATH,
+    SCHEMA_PATH,
+    connect,
+    initialize_database,
+    write_transaction,
+)
 from app.openai_client import (
     OpenAIConfigurationError,
     OpenAIError,
@@ -206,7 +212,7 @@ def create_app(
             ) from None
 
         try:
-            with connect(database_path) as connection, connection:
+            with write_transaction(database_path) as connection:
                 board_id = get_board_id(connection, int(user["id"]))
                 latest_board = board_data(connection, board_id)
                 if reply.board_update is not None:
@@ -235,7 +241,7 @@ def create_app(
     def rename_column(
         column_id: str, payload: ColumnRename, user: AuthenticatedUser
     ) -> dict[str, str]:
-        with connect(database_path) as connection, connection:
+        with write_transaction(database_path) as connection:
             board_id = get_board_id(connection, int(user["id"]))
             result = connection.execute(
                 "UPDATE board_columns SET title = ? "
@@ -253,7 +259,7 @@ def create_app(
     def create_card(
         column_id: str, payload: CardCreate, user: AuthenticatedUser
     ) -> dict[str, str]:
-        with connect(database_path) as connection, connection:
+        with write_transaction(database_path) as connection:
             board_id = get_board_id(connection, int(user["id"]))
             column = connection.execute(
                 "SELECT id FROM board_columns WHERE id = ? AND board_id = ?",
@@ -279,8 +285,8 @@ def create_app(
     def update_card(
         card_id: str, payload: CardUpdate, user: AuthenticatedUser
     ) -> dict[str, str]:
-        changes = payload.model_dump(exclude_unset=True)
-        with connect(database_path) as connection, connection:
+        changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+        with write_transaction(database_path) as connection:
             board_id = get_board_id(connection, int(user["id"]))
             card = card_for_board(connection, board_id, card_id)
             if card is None:
@@ -300,7 +306,7 @@ def create_app(
 
     @app.delete("/api/board/cards/{card_id}", status_code=status.HTTP_204_NO_CONTENT)
     def delete_card(card_id: str, user: AuthenticatedUser) -> Response:
-        with connect(database_path) as connection, connection:
+        with write_transaction(database_path) as connection:
             board_id = get_board_id(connection, int(user["id"]))
             card = card_for_board(connection, board_id, card_id)
             if card is None:
@@ -314,7 +320,7 @@ def create_app(
     def move_card(
         card_id: str, payload: CardMove, user: AuthenticatedUser
     ) -> dict[str, object]:
-        with connect(database_path) as connection, connection:
+        with write_transaction(database_path) as connection:
             board_id = get_board_id(connection, int(user["id"]))
             card = card_for_board(connection, board_id, card_id)
             if card is None:

@@ -1,6 +1,7 @@
 """Small server-side client for OpenAI chat completions."""
 
 import asyncio
+import http.client
 import json
 import os
 from urllib.error import HTTPError, URLError
@@ -52,7 +53,7 @@ async def chat_completion(messages: list[dict[str, str]]) -> str:
         response_body = await asyncio.to_thread(_send_request, request)
     except HTTPError as error:
         raise OpenAIError(f"OpenAI returned HTTP {error.code}.") from None
-    except (URLError, TimeoutError, OSError):
+    except (URLError, TimeoutError, OSError, http.client.HTTPException):
         raise OpenAIError("Could not connect to OpenAI.") from None
 
     try:

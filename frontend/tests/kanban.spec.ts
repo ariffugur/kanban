@@ -173,7 +173,7 @@ test("renames a column", async ({ page }) => {
 test("moves a card between columns", async ({ page }) => {
   await page.goto("/");
   await signIn(page);
-  const card = page.getByTestId("card-card-1");
+  const card = page.getByRole("button", { name: "Move Align roadmap themes" });
   const targetColumn = page.getByTestId("column-col-review");
   const cardBox = await card.boundingBox();
   const columnBox = await targetColumn.boundingBox();
@@ -200,7 +200,7 @@ test("moves a card into an empty column", async ({ page }) => {
   await page.goto("/");
   await signIn(page);
 
-  const card = page.getByTestId("card-card-1");
+  const card = page.getByRole("button", { name: "Move Align roadmap themes" });
   const emptyDropzone = page
     .getByTestId("column-col-review")
     .getByTestId("empty-column-dropzone");
@@ -223,6 +223,24 @@ test("moves a card into an empty column", async ({ page }) => {
   await page.mouse.up();
 
   await expect(page.getByTestId("column-col-review").getByTestId("card-card-1")).toBeVisible();
+});
+
+test("moves a card with the keyboard", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const handle = page.getByRole("button", { name: "Move Align roadmap themes" });
+
+  await handle.focus();
+  await page.keyboard.press("Space");
+  const announcement = page.locator('[id^="DndLiveRegion"]');
+  await expect(announcement).toContainText("over droppable area card-1");
+  await page.keyboard.press("ArrowRight");
+  await expect(announcement).toContainText("over droppable area card-3");
+  await page.keyboard.press("Space");
+
+  await expect(
+    page.getByTestId("column-col-discovery").getByTestId("card-card-1")
+  ).toBeVisible();
 });
 
 test("assistant chat keeps history and reflects board updates", async ({ page }) => {

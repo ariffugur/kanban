@@ -30,6 +30,14 @@ def connect(database_path: Path) -> Iterator[sqlite3.Connection]:
         connection.close()
 
 
+@contextmanager
+def write_transaction(database_path: Path) -> Iterator[sqlite3.Connection]:
+    """Take the write lock before the first read so positions cannot go stale."""
+    with connect(database_path) as connection, connection:
+        connection.execute("BEGIN IMMEDIATE")
+        yield connection
+
+
 def initialize_database(
     database_path: Path = DEFAULT_DATABASE_PATH,
     schema_path: Path = SCHEMA_PATH,
@@ -63,6 +71,14 @@ def seed_demo_board(
     else:
         user_id = user["id"]
 
+    seed_board(connection, user_id, seed_data)
+
+
+def seed_board(
+    connection: sqlite3.Connection,
+    user_id: int,
+    seed_data: dict[str, list[dict[str, object]]],
+) -> None:
     board = connection.execute(
         "SELECT id FROM boards WHERE user_id = ?", (user_id,)
     ).fetchone()
@@ -75,12 +91,14 @@ def seed_demo_board(
         (user_id, board_seed["name"]),
     )
     board_id = cursor.lastrowid
+    # Column and card ids are global keys; only the first board keeps the plain ones.
+    suffix = "" if board_id == 1 else f"-{board_id}"
 
     for column in seed_data["board_columns"]:
         connection.execute(
             "INSERT INTO board_columns (id, board_id, title, position) "
             "VALUES (?, ?, ?, ?)",
-            (column["id"], board_id, column["title"], column["position"]),
+            (column["id"] + suffix, board_id, column["title"], column["position"]),
         )
 
     for card in seed_data["cards"]:
@@ -88,8 +106,8 @@ def seed_demo_board(
             "INSERT INTO cards (id, column_id, title, details, position) "
             "VALUES (?, ?, ?, ?, ?)",
             (
-                card["id"],
-                card["column_id"],
+                card["id"] + suffix,
+                card["column_id"] + suffix,
                 card["title"],
                 card["details"],
                 card["position"],

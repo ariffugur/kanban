@@ -1,4 +1,5 @@
 import asyncio
+from http.client import IncompleteRead
 import json
 from urllib.error import HTTPError, URLError
 
@@ -53,6 +54,18 @@ def test_http_error_is_normalized_without_provider_body(
     with pytest.raises(openai_client.OpenAIError, match="HTTP 429") as error:
         asyncio.run(openai_client.chat_completion([]))
     assert "test-secret" not in str(error.value)
+
+
+def test_truncated_response_is_normalized(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
+
+    def fail(_request):
+        raise IncompleteRead(b"")
+
+    monkeypatch.setattr(openai_client, "_send_request", fail)
+
+    with pytest.raises(openai_client.OpenAIError, match="Could not connect"):
+        asyncio.run(openai_client.chat_completion([]))
 
 
 def test_network_error_is_normalized(monkeypatch: pytest.MonkeyPatch) -> None:

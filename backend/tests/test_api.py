@@ -1,9 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor
+import json
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import connect
+from app.db import SCHEMA_PATH, connect, seed_board
 from app.main import SESSION_COOKIE, create_app
 
 
@@ -201,3 +203,51 @@ def test_database_reopen_preserves_changes(tmp_path: Path) -> None:
 
     assert board["columns"][0]["title"] == "Persisted"
     assert database_path.exists()
+
+
+def test_null_title_is_ignored_when_details_are_updated(client: TestClient) -> None:
+    sign_in(client)
+
+    response = client.patch(
+        "/api/board/cards/card-1", json={"title": None, "details": "Only details"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Align roadmap themes"
+    assert response.json()["details"] == "Only details"
+
+
+def test_concurrent_writes_keep_positions_unique(client: TestClient) -> None:
+    sign_in(client)
+
+    def create(number: int) -> int:
+        return client.post(
+            "/api/board/columns/col-backlog/cards", json={"title": f"Card {number}"}
+        ).status_code
+
+    def move(number: int) -> int:
+        return client.patch(
+            f"/api/board/cards/card-{number % 8 + 1}/move",
+            json={"column_id": "col-review", "position": 0},
+        ).status_code
+
+    with ThreadPoolExecutor(20) as pool:
+        created = list(pool.map(create, range(40)))
+        moved = list(pool.map(move, range(40)))
+
+    assert set(created) == {201}
+    assert set(moved) == {200}
+    assert len(client.get("/api/board").json()["cards"]) == 48
+
+
+def test_second_user_gets_an_independent_board(client: TestClient) -> None:
+    seed_data = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))["seed_data"]
+
+    with connect(client.app.state.database_path) as connection, connection:
+        user_id = connection.execute(
+            "INSERT INTO users (username) VALUES ('second')"
+        ).lastrowid
+        seed_board(connection, user_id, seed_data)
+        count = connection.execute("SELECT COUNT(*) FROM cards").fetchone()[0]
+
+    assert count == 16

@@ -9,18 +9,22 @@ type NewCardFormProps = {
 export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [formState, setFormState] = useState(initialFormState);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!formState.title.trim()) {
       return;
     }
+    setIsSaving(true);
     try {
       await onAdd(formState.title.trim(), formState.details.trim());
       setFormState(initialFormState);
       setIsOpen(false);
     } catch {
       // The board displays the API error and leaves the form open for retry.
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -49,7 +53,8 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="rounded-full bg-[var(--secondary-purple)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110"
+              disabled={isSaving}
+              className="rounded-full bg-[var(--secondary-purple)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110 disabled:opacity-60"
             >
               Add card
             </button>

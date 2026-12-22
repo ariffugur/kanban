@@ -14,8 +14,16 @@ export const KanbanCard = ({ card, onUpdate, onDelete }: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(card.title);
   const [details, setDetails] = useState(card.details);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: card.id });
+  const [isSaving, setIsSaving] = useState(false);
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: card.id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -25,7 +33,9 @@ export const KanbanCard = ({ card, onUpdate, onDelete }: KanbanCardProps) => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!title.trim()) return;
+    setIsSaving(true);
     const saved = await onUpdate(card.id, title.trim(), details.trim());
+    setIsSaving(false);
     if (saved) setIsEditing(false);
   };
 
@@ -38,12 +48,10 @@ export const KanbanCard = ({ card, onUpdate, onDelete }: KanbanCardProps) => {
         "transition-all duration-150",
         isDragging && "opacity-60 shadow-[0_18px_32px_rgba(3,33,71,0.16)]"
       )}
-      {...attributes}
-      {...listeners}
       data-testid={`card-${card.id}`}
     >
       {isEditing ? (
-        <form className="space-y-3" onPointerDown={(event) => event.stopPropagation()} onSubmit={handleSubmit}>
+        <form className="space-y-3" onSubmit={handleSubmit}>
           <input
             aria-label="Card title"
             value={title}
@@ -61,7 +69,8 @@ export const KanbanCard = ({ card, onUpdate, onDelete }: KanbanCardProps) => {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="rounded-full bg-[var(--secondary-purple)] px-3 py-2 text-xs font-semibold text-white"
+              disabled={isSaving}
+              className="rounded-full bg-[var(--secondary-purple)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
             >
               Save card
             </button>
@@ -79,7 +88,7 @@ export const KanbanCard = ({ card, onUpdate, onDelete }: KanbanCardProps) => {
           </div>
         </form>
       ) : (
-        <div className="flex items-start justify-between gap-3">
+        <div>
           <div>
             <h4 className="font-display text-base font-semibold text-[var(--navy-dark)]">
               {card.title}
@@ -88,10 +97,17 @@ export const KanbanCard = ({ card, onUpdate, onDelete }: KanbanCardProps) => {
               {card.details}
             </p>
           </div>
-          <div
-            className="flex shrink-0 gap-1"
-            onPointerDown={(event) => event.stopPropagation()}
-          >
+          <div className="mt-3 flex flex-wrap justify-end">
+            <button
+              ref={setActivatorNodeRef}
+              type="button"
+              {...attributes}
+              {...listeners}
+              className="cursor-grab touch-none rounded-full border border-transparent px-2 py-1 text-xs font-semibold text-[var(--gray-text)] transition hover:border-[var(--stroke)] hover:text-[var(--navy-dark)]"
+              aria-label={`Move ${card.title}`}
+            >
+              Move
+            </button>
             <button
               type="button"
               onClick={() => {
