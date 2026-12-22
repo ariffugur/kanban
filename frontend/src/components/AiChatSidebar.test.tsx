@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AiChatSidebar } from "@/components/AiChatSidebar";
@@ -86,6 +86,27 @@ describe("AiChatSidebar", () => {
     await user.type(screen.getByLabelText("Message"), "Hello");
     await user.click(screen.getByRole("button", { name: "Send" }));
     expect(onSessionExpired).toHaveBeenCalledOnce();
+  });
+
+  it("sends at most the last 30 messages as history", async () => {
+    render(
+      <AiChatSidebar
+        isOpen
+        onClose={onClose}
+        onBoardUpdate={onBoardUpdate}
+        onSessionExpired={onSessionExpired}
+      />
+    );
+
+    for (let turn = 1; turn <= 17; turn += 1) {
+      fireEvent.change(screen.getByLabelText("Message"), { target: { value: `turn ${turn}` } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(screen.getByLabelText("Message")).toBeEnabled());
+    }
+
+    const history = vi.mocked(sendChat).mock.lastCall![1];
+    expect(history).toHaveLength(30);
+    expect(history[0]).toEqual({ role: "user", content: "turn 2" });
   });
 
   it("closes the dialog on Escape", async () => {

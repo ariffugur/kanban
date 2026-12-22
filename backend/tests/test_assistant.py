@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import main
 from app.main import create_app
-from app.openrouter import OpenRouterConfigurationError, OpenRouterError
+from app.openai_client import OpenAIConfigurationError, OpenAIError
 
 
 @pytest.fixture
@@ -175,7 +175,7 @@ def test_chat_requires_auth_and_maps_model_failures(
         client.post("/api/auth/login", json={"username": "user", "password": "password"})
 
         async def missing_key(_messages):
-            raise OpenRouterConfigurationError("missing secret")
+            raise OpenAIConfigurationError("missing secret")
 
         monkeypatch.setattr(main, "chat_completion", missing_key)
         response = client.post("/api/chat", json={"message": "Hi"})
@@ -183,7 +183,7 @@ def test_chat_requires_auth_and_maps_model_failures(
         assert "secret" not in response.text
 
         async def provider_error(_messages):
-            raise OpenRouterError("provider internals")
+            raise OpenAIError("provider internals")
 
         monkeypatch.setattr(main, "chat_completion", provider_error)
         response = client.post("/api/chat", json={"message": "Hi"})

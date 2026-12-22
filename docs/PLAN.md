@@ -83,6 +83,8 @@
 
 ## Bölüm 8: OpenRouter bağlantısı
 
+**Not (2026-12-22):** Sağlayıcı OpenAI API (`gpt-6-luna`, `OPENAI_API_KEY`) olarak değiştirildi. Aşağıdaki maddeler ilk uygulamayı anlatır.
+
 - [x] Anahtarı yalnızca backend çalışma zamanı ortamından oku; istemci paketine veya loglara koyma.
 - [x] Model `openai/gpt-oss-120b` ile OpenRouter istemci çağrısı için küçük bir servis ve ayar ekle.
 - [x] Eksik anahtar, ağ/HTTP hatası ve hatalı yanıtları anlaşılır backend hatalarına dönüştür.

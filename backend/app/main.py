@@ -20,9 +20,9 @@ from app.assistant import (
     parse_assistant_reply,
 )
 from app.db import DEFAULT_DATABASE_PATH, SCHEMA_PATH, connect, initialize_database
-from app.openrouter import (
-    OpenRouterConfigurationError,
-    OpenRouterError,
+from app.openai_client import (
+    OpenAIConfigurationError,
+    OpenAIError,
     chat_completion,
 )
 
@@ -189,11 +189,11 @@ def create_app(
         )
         try:
             raw_reply = await chat_completion(messages)
-        except OpenRouterConfigurationError:
+        except OpenAIConfigurationError:
             raise HTTPException(
                 status_code=503, detail="AI assistant is not configured."
             ) from None
-        except OpenRouterError:
+        except OpenAIError:
             raise HTTPException(
                 status_code=502, detail="AI assistant service is unavailable."
             ) from None

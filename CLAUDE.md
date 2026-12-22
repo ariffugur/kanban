@@ -17,7 +17,7 @@ Backend, `backend/` dizininden:
 
 - Tüm testler: `uv run --group dev pytest`
 - Tek test: `uv run --group dev pytest tests/test_api.py::test_column_rename_and_validation`
-- Canlı OpenRouter kontrolü (gerçek ve ücretli çağrı; kabukta `OPENROUTER_API_KEY` tanımlı olmalı): `uv run python -m app.openrouter`
+- Canlı OpenAI kontrolü (gerçek ve ücretli çağrı; kabukta `OPENAI_API_KEY` tanımlı olmalı): `uv run python -m app.openai_client`
 
 `backend/static/` dizini bulunmalıdır (boş olabilir); yoksa `app.main` içe aktarılamaz ve testler de çalışmaz. Dizin git'te olmadığından yeni bir klonda elle oluştur.
 
@@ -41,6 +41,6 @@ Tek konteyner, tek Uvicorn süreci: Dockerfile, Next.js statik çıktısını (`
 
 **Pano biçimi.** API `{ columns: [{ id, title, cardIds }], cards: { id: card } }` döndürür. Bu biçim `backend/app/assistant.py` ve `frontend/src/lib/kanban.ts` içindeki `BoardData` tiplerinde tekrarlanır; ikisini uyumlu tut. Playwright taklidi de API'yi aynı biçimle yeniden uygular; sözleşme değişince onu da güncelle.
 
-**Yapay zekâ sohbet akışı.** `POST /api/chat` güncel panoyu, geçmişi ve mesajı OpenRouter'a gönderir, yanıtı katı JSON (`AssistantReply`) olarak ayrıştırır. Model çağrısından sonra panoyu yeniden okur, tüm işlemleri bir kopya üzerinde doğrular ve tek transaction'da uygular; geçersiz çıktı veya işlem 502 döndürür ve pano değişmez. İşlemler aynı yanıtta oluşturulan bir karta başvuramaz. Yeni bir işlem türü eklerken `SYSTEM_PROMPT`, `BoardAction` birleşimi, `apply_board_update` ve `_apply_to_board` birlikte güncellenmelidir.
+**Yapay zekâ sohbet akışı.** `POST /api/chat` güncel panoyu, geçmişi ve mesajı OpenAI'a gönderir, yanıtı katı JSON (`AssistantReply`) olarak ayrıştırır. Model çağrısından sonra panoyu yeniden okur, tüm işlemleri bir kopya üzerinde doğrular ve tek transaction'da uygular; geçersiz çıktı veya işlem 502 döndürür ve pano değişmez. İşlemler aynı yanıtta oluşturulan bir karta başvuramaz. Yeni bir işlem türü eklerken `SYSTEM_PROMPT`, `BoardAction` birleşimi, `apply_board_update` ve `_apply_to_board` birlikte güncellenmelidir.
 
 **Frontend durumu.** Pano durumu `KanbanBoard` bileşenindedir ve yalnızca sunucu onayından sonra güncellenir; iyimser güncelleme yoktur. Taşıma ve sohbet yanıtları panonun tamamını sunucudaki sürümle değiştirir. Her 401, `onSessionExpired` üzerinden `AuthGate` bileşenine döner. Sohbet geçmişi yalnızca `AiChatSidebar` durumunda tutulur.

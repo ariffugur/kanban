@@ -22,4 +22,4 @@ Run from this directory:
 - `npm run test:e2e` runs Playwright.
 - `npm run build` creates the static production build.
 
-Keep the five-column layout and visual theme. Use the API client for server requests and do not persist board or session data in browser storage. Keep OpenRouter credentials on the backend. Check compatibility with static export when changing Next.js features.
+Keep the five-column layout and visual theme. Use the API client for server requests and do not persist board or session data in browser storage. Keep OpenAI credentials on the backend. Check compatibility with static export when changing Next.js features.

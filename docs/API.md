@@ -28,10 +28,10 @@ SQLite dosyasının varsayılan yolu konteynerde `/app/data/kanban.sqlite3`, yer
 
 `POST /api/chat` gövdesi `{ "message": "...", "history": [{ "role": "user", "content": "..." }] }` biçimindedir. `history` isteğe bağlıdır; en fazla 30 önceki `user`/`assistant` mesajı gönderilebilir. Her çağrıda oturum kullanıcısının o anki panosu modele eklenir.
 
-Yanıt `{ "message": "...", "board_update": null, "board": { ... } }` biçimindedir. Değişiklik gerekiyorsa `board_update` içinde en fazla 20 izinli işlem bulunur: `create_card`, `update_card`, `delete_card`, `move_card` veya `rename_column`. Sunucu işlemleri mevcut kullanıcı panosuna göre doğrular ve tek transaction'da uygular; yanıtın `board` alanı güncel panodur. Model yanıtı veya işlemler geçersizse `502` döner ve pano değişmeden kalır. Eksik OpenRouter ayarı `503`, hatalı istek gövdesi `422`, oturumsuz istek `401` döner.
+Yanıt `{ "message": "...", "board_update": null, "board": { ... } }` biçimindedir. Değişiklik gerekiyorsa `board_update` içinde en fazla 20 izinli işlem bulunur: `create_card`, `update_card`, `delete_card`, `move_card` veya `rename_column`. Sunucu işlemleri mevcut kullanıcı panosuna göre doğrular ve tek transaction'da uygular; yanıtın `board` alanı güncel panodur. Model yanıtı veya işlemler geçersizse `502` döner ve pano değişmeden kalır. Eksik OpenAI ayarı `503`, hatalı istek gövdesi `422`, oturumsuz istek `401` döner.
 
-## OpenRouter yapılandırması
+## OpenAI yapılandırması
 
-Backend OpenRouter anahtarını yalnızca çalışma anında `OPENROUTER_API_KEY` ortam değişkeninden okur. Kök `.env` varsa `scripts/start.sh` ve `scripts/start.ps1` bunu konteynerin ortamına geçirir; dosya imaja kopyalanmaz ve frontend derlemesine dahil edilmez. Model `openai/gpt-oss-120b` olarak sabittir.
+Backend OpenAI anahtarını yalnızca çalışma anında `OPENAI_API_KEY` ortam değişkeninden okur. Kök `.env` varsa `scripts/start.sh` ve `scripts/start.ps1` bunu konteynerin ortamına geçirir; dosya imaja kopyalanmaz ve frontend derlemesine dahil edilmez. Model `gpt-6-luna` olarak sabittir; istek JSON nesnesi yanıtı zorunlu kılar.
 
-Bağlantıyı elle kontrol etmek için anahtarı ortam değişkeni olarak ayarlayıp `backend/` dizininden `python -m app.openrouter` çalıştırın. macOS/Linux'ta örnek: `OPENROUTER_API_KEY=... python -m app.openrouter`; PowerShell'de: `$env:OPENROUTER_API_KEY = '...'; python -m app.openrouter`. Betik yalnızca model yanıtını yazar; anahtarı yazdırmaz. Bu kontrol gerçek bir model çağrısı yaptığı için sağlayıcı hesabında kullanım oluşturabilir.
+Bağlantıyı elle kontrol etmek için anahtarı ortam değişkeni olarak ayarlayıp `backend/` dizininden `python -m app.openai_client` çalıştırın. macOS/Linux'ta örnek: `OPENAI_API_KEY=... python -m app.openai_client`; PowerShell'de: `$env:OPENAI_API_KEY = '...'; python -m app.openai_client`. Betik yalnızca model yanıtını yazar; anahtarı yazdırmaz. Bu kontrol gerçek bir model çağrısı yaptığı için sağlayıcı hesabında kullanım oluşturabilir.

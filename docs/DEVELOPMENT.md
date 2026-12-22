@@ -9,6 +9,6 @@ The default address is `http://localhost:8000`; change the host port with `PORT`
 
 Sign in with `user` / `password`. The backend session uses an HttpOnly cookie; board changes are stored in SQLite under the mounted `data/` directory. See [API.md](API.md) for endpoints.
 
-Set `OPENROUTER_API_KEY` in the root `.env` before starting the container to enable server-side OpenRouter calls. The start scripts pass that file into the container without adding it to the image. To make the optional live connection check, set the variable in the shell and run `python -m app.openrouter` from `backend/`; it sends `2+2` and prints only the model response.
+Set `OPENAI_API_KEY` in the root `.env` before starting the container to enable server-side OpenAI calls. The start scripts pass that file into the container without adding it to the image. To make the optional live connection check, set the variable in the shell and run `python -m app.openai_client` from `backend/`; it sends `2+2` and prints only the model response.
 
 Frontend checks run from `frontend/`: `npm run lint`, `npm run test:unit`, `npm run test:e2e`, and `npm run build`. Browser tests mock the API; the backend API tests use temporary SQLite databases.

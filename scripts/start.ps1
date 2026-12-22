@@ -22,7 +22,7 @@ if ($ExistingContainers -contains $ContainerName) {
 
 $DockerRunArgs = @(
     "run", "--detach", "--name", $ContainerName,
-    "--publish", "${Port}:8000",
+    "--publish", "127.0.0.1:${Port}:8000",
     "--volume", "${DataDir}:/app/data"
 )
 $EnvFile = Join-Path $RootDir ".env"

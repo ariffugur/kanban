@@ -72,7 +72,7 @@ export const AiChatSidebar = ({
     setIsSending(true);
 
     try {
-      const result = await sendChat(content, priorMessages);
+      const result = await sendChat(content, priorMessages.slice(-30));
       onBoardUpdate(result.board);
       setMessages([
         ...priorMessages,
@@ -87,7 +87,7 @@ export const AiChatSidebar = ({
       } else {
         setError(
           requestError instanceof ApiError && requestError.status === 503
-            ? "The AI assistant is not configured. Set OPENROUTER_API_KEY and restart the app."
+            ? "The AI assistant is not configured. Set OPENAI_API_KEY and restart the app."
             : requestError instanceof ApiError && requestError.status === 502
               ? "The AI assistant could not complete this request. Try again."
               : "Could not send the message. Check your connection and try again."

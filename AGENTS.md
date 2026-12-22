@@ -23,8 +23,8 @@ MVP yerel ortamda (bir Docker konteynerinde) çalışacaktır.
 - Statik NextJS sitesini / adresinde sunma işini de üstlenen Python FastAPI arka ucu (backend)
 - Her şey tek bir Docker konteynerine paketlenecek
 - Docker konteynerinde Python paket yöneticisi olarak "uv" kullanılacak
-- Yapay zekâ çağrıları için OpenRouter kullanılacak. Proje kök dizinindeki .env dosyasında bir OPENROUTER_API_KEY bulunmaktadır
-- Model olarak `openai/gpt-oss-120b` kullanılacak
+- Yapay zekâ çağrıları için OpenAI API kullanılacak. Proje kök dizinindeki .env dosyasında bir OPENAI_API_KEY bulunmaktadır
+- Model olarak `gpt-6-luna` kullanılacak
 - Veritabanı olarak yerel SQLite kullanılacak; veritabanı yoksa yeni bir tane oluşturulacak
 - scripts/ dizininde Mac, PC ve Linux için sunucu başlatma ve durdurma betikleri bulunacak
 
